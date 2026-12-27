@@ -1,6 +1,6 @@
 // Hándicap WHS: guarda la app en el dispositivo para usarla sin conexión.
 const PREFIX = 'whs-';
-const CACHE = PREFIX + 'v4';
+const CACHE = PREFIX + 'v5';
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener('install', e => {
