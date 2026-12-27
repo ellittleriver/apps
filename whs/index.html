@@ -281,8 +281,8 @@ dialog::backdrop{background:rgba(5,15,8,.5)}
 
 /* ---------- Datos originales ---------- */
 var DEF_PLAYERS = [
-  ['Guille',26.7],['Matías',31.2],['Alberto',24.0],['Aurelio',54.1],
-  ['Álex',26.3],['Álvaro',35.0],['Alejandro',29.6],['Javi',71.4],['Da',43.2]
+  ['Guille',28.4],['Matías',31.5],['Alberto',24.1],['Aurelio',49.3],
+  ['Álex',26.3],['Álvaro',36.1]
 ];
 var DEF_COURSES = [
   ['Federación de Colombia','Centro Alto Rendimiento',9,'Azules',27,24.7,77],
@@ -312,8 +312,19 @@ var DEF_COURSES = [
   ['Federación Española','Centro Nacional (10-18)',9,'Azules',36,33,115],
   ['Federación Española','Centro Nacional',18,'Azules',72,66.5,114],
   ['Federación Española','Centro Nacional (T)',18,'Amarillas',71,69.2,127],
-  ['Señorío de Illescas','Campo Largo',9,'Amarillas',33,31.9,102]
+  ['Señorío de Illescas','Campo Largo',9,'Amarillas',33,31.9,102],
+  ['Lomas-Bosque','Campo Largo',18,'Amarillas',72,69.2,133],
+  ['Lomas-Bosque','Campo Largo (1-9)',9,'Amarillas',36,34.4,132],
+  ['Lomas-Bosque','Campo Largo (10-18)',9,'Amarillas',36,34.8,133],
+  ['Lomas-Bosque','Campo Corto',9,'Amarillas',27,26.4,69],
+  ['Lomas-Bosque','Campo Corto',18,'Amarillas',54,52.8,69]
 ];
+// Al cambiar los datos de arriba: subir DATA_V y poner en UPD_PLAYERS / DEL_PLAYERS / UPD_CLUBS lo que cambia.
+// Se aplica una sola vez a los datos ya guardados en cada dispositivo.
+var DATA_V = 1;
+var UPD_PLAYERS = ['Guille','Matías','Alberto','Aurelio','Álex','Álvaro'];
+var DEL_PLAYERS = ['Alejandro','Javi','Da'];
+var UPD_CLUBS = ['Lomas-Bosque'];
 
 /* ---------- Cálculos (mismas fórmulas que el Excel) ---------- */
 // CALC-START
@@ -373,6 +384,20 @@ function fresh(){
     courses: DEF_COURSES.map(function(a){ return {id:uid('c'), club:a[0], recorrido:a[1], hoyos:a[2], barras:a[3], par:a[4], vc:a[5], slope:a[6]}; })
   };
 }
+function applyUpdate(){
+  var f = fresh();
+  db.players = db.players.filter(function(x){ return !DEL_PLAYERS.some(function(n){ return same(x.nombre, n); }); });
+  f.players.forEach(function(n){
+    if (UPD_PLAYERS.indexOf(n.nombre) < 0) return;
+    var p = db.players.filter(function(x){ return same(x.nombre, n.nombre); })[0];
+    if (p) p.calculo = n.calculo; else db.players.push(n);
+  });
+  f.courses.forEach(function(n){
+    if (UPD_CLUBS.indexOf(n.club) < 0) return;
+    var c = db.courses.filter(function(x){ return same(x.club, n.club) && same(x.recorrido, n.recorrido) && x.hoyos === n.hoyos && same(x.barras, n.barras); })[0];
+    if (c) { c.par = n.par; c.vc = n.vc; c.slope = n.slope; } else db.courses.push(n);
+  });
+}
 var db = null, ui = {tab:'hj', data:'jug'};
 try {
   var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -383,7 +408,8 @@ try {
   }
 } catch(e) {}
 if (!db) db = fresh();
-function save(){ try { localStorage.setItem(KEY, JSON.stringify({players:db.players, courses:db.courses, ui:ui})); } catch(e) {} }
+else if (!(saved.dataV >= DATA_V)) { applyUpdate(); save(); }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({players:db.players, courses:db.courses, ui:ui, dataV:DATA_V})); } catch(e) {} }
 
 /* ---------- Selección de campo (compartida por las dos páginas) ---------- */
 function recKey(c){ return c.recorrido + '|' + c.hoyos; }
